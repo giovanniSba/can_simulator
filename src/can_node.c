@@ -5,8 +5,17 @@ can_node_t* init_can_node(
     uint8_t sjw,
     can_seg_time_t *seg_cfg
 ){
+    if(!seg_cfg)
+        return NULL;
+    
     can_node_t *node = (can_node_t*)calloc(1, sizeof(can_node_t));
+
+    if(!node){
+        return NULL;
+    }
+    
     node->name = name;
+    node->tx_bit = CAN_RECESSIVE;
     node->sjw = sjw;
     node->error_state = ACTIVE;
     node->enable_bit_override = false;
@@ -36,3 +45,4 @@ can_bit_t node_effective_tx(const can_node_t *node){
 
     return node->tx_bit;
 }
+

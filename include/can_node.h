@@ -32,7 +32,7 @@ typedef struct{
     uint8_t sample_tq;  // bit TQ length
     uint8_t bit_tq;  // TQ when the sampling happens
     uint8_t sjw;  // max fixing for resync 
-    can_seg_t *seg_cfg;  // segments duration in TQ  
+    can_seg_time_t *seg_cfg;  // segments duration in TQ  
     uint8_t phase1_eff;  // real duration phase1
     uint8_t phase2_eff;  // real duration phase2
 

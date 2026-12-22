@@ -7,7 +7,7 @@
 #include "node_container.h"
 
 typedef struct{
-    uint8_t tick; // each 'tick' is a time quant
+    uint64_t tick; // each 'tick' is a time quant
     can_bit_t state; // actual bus state
 } can_bus_t;
 

@@ -2,7 +2,6 @@
 #define NODE_CONTAINER_H
 #define MAX_NODES 32
 
-#include "can_node.h"
 #include "stdint.h"
 #include "can_node.h"
 #include "stdio.h"

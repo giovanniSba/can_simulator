@@ -38,12 +38,12 @@ void add_node(node_container_t *container, can_node_t *node){
 
 can_node_t* get_node(const node_container_t *container, size_t index){
     if(!container){
-        return;
+        return NULL;
     }
 
     if(index >= container->node_counter){
         printf("ERROR: index out of bounds\n");
-        return;
+        return NULL;
     }
 
     return container->nodes[index];

@@ -67,13 +67,42 @@ static inline can_seg_t node_current_seg(const can_node_t *node){
     return actual_seg;
 }
 
+static inline reset_seg_time_to_cfg(can_node_t *node){
+    const can_seg_time_t *cfg = node->seg_cfg;
+
+    node->pos_in_bit = 0;
+    node->phase1_eff = cfg->seg_phase1;
+    node->phase2_eff = cfg->seg_phase2;
+}
+
 void on_node_tick(can_node_t* node, can_bit_t rx_bit){
     const can_seg_time_t *cfg = node->seg_cfg;
-    // chack if the signal move from REC to DOM
+    // check if the signal move from REC to DOM
     bool is_dom = (node->prev_bus == CAN_RECESSIVE && rx_bit == CAN_DOMINANT);
     node->prev_bus = rx_bit;
     
     if(is_dom){
-        
+        // hard sync
+        if(node->state == NODE_IDLE){
+            // received a SoF, perform an hard sync
+            reset_seg_time_to_cfg(node); //reset params
+            node->state = NODE_RX;
+            node->resync_done = false;
+        }
+        else if(node->state == NODE_TX){
+            // received a SoF while trying to trasmit
+            reset_seg_time_to_cfg(node);
+            node->resync_done = false;
+        }
+
+        // resync
+        if(
+            (node->state == NODE_RX || node->state == NODE_TX) && 
+            !node->resync_done
+        ){
+            // check if the REC->DOM change happened before or after the sample point
+            
+            node->resync_done = true;
+        }
     }
 }

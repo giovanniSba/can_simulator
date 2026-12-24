@@ -18,6 +18,7 @@ can_node_t* init_can_node(
     node->tx_bit = CAN_RECESSIVE;
     node->sjw = sjw;
     node->error_state = ACTIVE;
+    node->state = NODE_IDLE;
     node->enable_bit_override = false;
     node->prev_bus = CAN_RECESSIVE;
     
@@ -26,6 +27,10 @@ can_node_t* init_can_node(
     // sample time quant (between seg_phase1 e seg_phase2)
     node->sample_tq = seg_cfg->seg_sync + seg_cfg->seg_prop + seg_cfg->seg_phase1;
     node->seg_cfg = seg_cfg;
+
+    // set phase_eff to cfg params
+    node->phase1_eff = seg_cfg->seg_phase1;
+    node->phase2_eff = seg_cfg->seg_phase2;
 
     return node;
 }
@@ -46,3 +51,29 @@ can_bit_t node_effective_tx(const can_node_t *node){
     return node->tx_bit;
 }
 
+// identify che actual segment based on seg duration and pos_in_bit
+static inline can_seg_t node_current_seg(const can_node_t *node){
+    const can_seg_time_t *cfg = node->seg_cfg;
+    uint8_t sync_end = cfg->seg_sync;
+    uint8_t prop_end = sync_end + cfg->seg_prop;
+    uint8_t phase1_end = prop_end + cfg->seg_phase1; // sample time
+
+    can_seg_t actual_seg = SEG_SYNC;
+    if(node->pos_in_bit < sync_end) actual_seg = SEG_SYNC;
+    else if(node->pos_in_bit < prop_end) actual_seg = SEG_PROP;
+    else if(node->pos_in_bit < phase1_end) actual_seg = SEG_PHASE1;
+    else actual_seg = SEG_PHASE2;
+    
+    return actual_seg;
+}
+
+void on_node_tick(can_node_t* node, can_bit_t rx_bit){
+    const can_seg_time_t *cfg = node->seg_cfg;
+    // chack if the signal move from REC to DOM
+    bool is_dom = (node->prev_bus == CAN_RECESSIVE && rx_bit == CAN_DOMINANT);
+    node->prev_bus = rx_bit;
+    
+    if(is_dom){
+        
+    }
+}

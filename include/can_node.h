@@ -5,9 +5,9 @@
 #include "can_base_types.h"
 
 typedef enum{
-    ACTIVE,
-    PASSIVE,
-    BUS_OFF
+    ERROR_ACTIVE,
+    ERROR_PASSIVE,
+    ERROR_BUS_OFF
 } error_state_t;
 
 // struct to identify the action that the node is trying to perform
@@ -25,11 +25,9 @@ typedef enum{
 typedef struct{
     const char *name; // unique name
     can_bit_t tx_bit; // bit that the node wants to transmit
-    bool transmitting;  // true if the node is trasmitting
 
     // node actions FSM
     node_state_t state;
-    bool resync_done; // only one resync for bit time
     
     // errors counter and state for error FSM
     uint16_t tec;
@@ -40,24 +38,22 @@ typedef struct{
     // to force dominant bit
     bool enable_bit_override; // if true force tx_override_bit
     can_bit_t tx_override_bit;   
-
-    // bit-timing and sync
     can_bit_t prev_bus; 
-    uint8_t pos_in_bit; // TQ counter 
-    uint8_t sample_tq;  // bit TQ length
-    uint8_t bit_tq;  // TQ when the sampling happens
-    uint8_t sjw;  // max fixing for resync 
-    can_seg_time_t *seg_cfg;  // segments duration in TQ  
-    uint8_t phase1_eff;  // real duration phase1
-    uint8_t phase2_eff;  // real duration phase2
+
+
+    // bit-timing and sync (REMOVED)
+    // bool resync_done; // only one resync for bit time
+    // uint8_t pos_in_bit; // TQ counter 
+    // uint8_t sample_tq;  // bit TQ length
+    // uint8_t bit_tq;  // TQ when the sampling happens
+    // uint8_t sjw;  // max fixing for resync 
+    // can_seg_time_t *seg_cfg;  // segments duration in TQ  
+    // uint8_t phase1_eff;  // real duration phase1
+    // uint8_t phase2_eff;  // real duration phase2
 
 } can_node_t;
 
-can_node_t* init_can_node(
-    const char *name, 
-    uint8_t sjw,
-    can_seg_time_t *seg_cfg
-);
+can_node_t* init_can_node(const char *name);
 
 void delete_can_node(can_node_t *node);
 

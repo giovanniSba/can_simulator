@@ -7,18 +7,13 @@
 #include "node_container.h"
 
 typedef struct{
-    uint64_t tick; // each 'tick' is a time quant
+    uint64_t tick; // each 'tick' is a bit time 
     can_bit_t state; // actual bus state
 } can_bus_t;
 
 // simulate wired-and
 can_bit_t compute_bus_bit(can_bus_t *bus, node_container_t *container);
 
-// Purpose:
-// 1. calculate global state
-// 2. Notify every node for sync, sample and FSM updates 
-// 3. Increment global tick
-// call back function for nodes internal logic allows to decouple bus from nodes
 void bus_step(can_bus_t *bus, node_container_t *container, void (*node_tick)(can_node_t* node, can_bit_t rx_bit)); 
 
 #endif

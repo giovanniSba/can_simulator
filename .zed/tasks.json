@@ -1,0 +1,14 @@
+[
+  {
+    "label": "Build",
+    "command": "make"
+  },
+  {
+    "label": "Build & Run",
+    "command": "make run"
+  },
+  {
+    "label": "Clean",
+    "command": "make clean"
+  }
+]

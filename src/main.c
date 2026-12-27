@@ -54,7 +54,8 @@ int main(void) {
     sns->tx_bit = CAN_DOMINANT;
     printf("\nTick %" PRIu64 " (SNS in NODE_ERROR_FLAG attivo)\n", bus.tick);
     bus_step(&bus, container, trace_node_tick);
-
     delete_node_container(container);
+
+
     return 0;
 }

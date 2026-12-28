@@ -25,14 +25,14 @@ typedef struct{
     can_frame_type_t ide;
     // RB0 is a reserved bit, not needed here
     uint8_t dlc; // Data Length Code
-    uint8_t data[8]; // Data capped to 64 bit
+    uint8_t data[8]; // Data length capped to 64 bit
     uint16_t crc;
     bool crc_valid;
 } can_frame_t;
 
 // actual frame in the bus
 typedef struct{
-    can_bit_t bit[CAN_MAX_BITS];
+    can_bit_t bits[CAN_MAX_BITS];
     size_t len;
     size_t crc_start;
     size_t ack_pos;

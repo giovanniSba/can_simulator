@@ -7,7 +7,6 @@
 #include <string.h>
 
 static void push_bit(can_frame_bitstream_t *bitstream, can_bit_t bit) {
-    // controlla prima il puntatore per evitare UB, poi il limite del buffer
     if (!bitstream || bitstream->len >= CAN_MAX_BITS) {
         return;
     }
@@ -27,18 +26,19 @@ uint16_t compute_crc(const can_bit_t *bits, size_t len) {
     return crc;
 }
 
-// append an integer field with bit stuffing (e salva i bit non stuffati per il CRC)
+// append an integer field with bit stuffing
 static void append_field(can_frame_bitstream_t *bs,
-                         can_frame_bitstream_t *raw_crc_buf,
+                         can_frame_bitstream_t *raw_crc_buf, // additional buffer to calculate CRC
                          uint32_t value,
                          int width,
                          int *run_len,
-                         can_bit_t *last_bit) {
+                         can_bit_t *last_bit)
+{
     for (int i = width - 1; i >= 0; i--) {
         uint32_t raw = (value >> i) & 1u; // extract each bit
         can_bit_t bit = raw ? CAN_RECESSIVE : CAN_DOMINANT; // convert the bit to can_bit_t
 
-        push_bit(raw_crc_buf, bit); // CRC calcolato sui bit senza stuff bit
+        push_bit(raw_crc_buf, bit);
         push_bit(bs, bit);
 
         // stuffing
@@ -66,7 +66,7 @@ bool can_frame_to_bitstream(const can_frame_t *frame,
 
     memset(out, 0, sizeof(*out));
 
-    can_frame_bitstream_t crc_buf = {0}; // buffer d'appoggio non stuffato per il CRC
+    can_frame_bitstream_t crc_buf = {0}; // additional buffer without stuffing, this is needed to calculate CRC
     int run_len = 1;
     can_bit_t last_bit = CAN_DOMINANT;
 
@@ -86,7 +86,7 @@ bool can_frame_to_bitstream(const can_frame_t *frame,
         append_field(out, &crc_buf, frame->data[i], 8, &run_len, &last_bit);
     }
 
-    // CRC (calcolato sui bit puliti, poi appeso con stuffing)
+    // CRC
     uint16_t crc = compute_crc(crc_buf.bits, crc_buf.len);
     out->crc_start = out->len;
     append_field(out, &crc_buf, crc, 15, &run_len, &last_bit);
@@ -112,7 +112,7 @@ bool can_frame_to_bitstream(const can_frame_t *frame,
 
 // remove the stuffing to get the original bit stream
 static size_t destuff_bits(const can_bit_t *in, size_t len, can_bit_t *out) {
-    if (!in || !out || len == 0) { // evita UB su in[0]
+    if (!in || !out || len == 0) {
         return 0;
     }
 
@@ -164,7 +164,7 @@ bool bitstream_to_frame(
     can_frame_t *out,
     uint16_t *out_rx_crc
 ) {
-    // frame min len = 44 (e limite massimo del buffer locale)
+    // frame min len = 44
     if (!in || !out || in_len < 44 || in_len > CAN_MAX_BITS) {
         return false;
     }
@@ -205,7 +205,7 @@ bool bitstream_to_frame(
     uint16_t calc_crc = compute_crc(cleaned_bits, crc_data_len);
     uint16_t rx_crc = (uint16_t)read_bits(cleaned_bits, &pos, 15);
 
-    // In bitstream_to_frame, dopo calc_crc e rx_crc:
+    // debug print
     if (calc_crc != rx_crc) {
         printf("CRC mismatch: body_len=%zu pos=%zu calc=0x%04X rx=0x%04X\n",
                body_len, pos, calc_crc, rx_crc);

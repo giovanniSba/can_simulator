@@ -42,12 +42,13 @@ typedef struct{
 uint16_t compute_crc(const can_bit_t *bits, size_t len);
 
 // convert a frame struct to a bitstream format
-bool frame_to_bitstream(const can_frame_t *in, can_frame_bitstream_t *out);
+bool can_frame_to_bitstream(const can_frame_t *in, can_frame_bitstream_t *out);
 
 // convert bitstream to a frame
 bool bitstream_to_frame(
     const can_frame_bitstream_t *in,
-    size_t in_len, can_frame_t *out,
+    size_t in_len,
+    can_frame_t *out,
     uint16_t* out_rx_crc // to check it with the one calculated
 );
 

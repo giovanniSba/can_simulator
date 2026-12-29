@@ -1,61 +1,52 @@
+#include "can_frame.h"
+#include <assert.h>
 #include <stdio.h>
-#include <inttypes.h>
-
-#include "can_base_types.h"
-#include "can_node.h"
-#include "node_container.h"
-#include "can_bus.h"
-
-static const char *bit_str(can_bit_t b) {
-    return (b == CAN_DOMINANT) ? "DOM(0)" : "REC(1)";
-}
-
-static void trace_node_tick(can_node_t *node, can_bit_t rx_bit) {
-    printf("  %-4s tx=%s  rx=%s\n",
-           node->name,
-           bit_str(node_effective_tx(node)),
-           bit_str(rx_bit));
-
-    on_node_tick(node, rx_bit);
-}
+#include <string.h>
 
 int main(void) {
-    node_container_t *container = init_node_container();
-    can_bus_t bus = { .tick = 0, .state = CAN_RECESSIVE };
+    // Frame di prova sullo stack (nessuna allocazione su heap)
+    can_frame_t tx_frame = {
+        .id = 0x123,
+        .ide = false, // Standard 11-bit
+        .rtr = false,
+        .dlc = 4,
+        .data = {0xDE, 0xAD, 0xBE, 0xEF}
+    };
 
-    can_node_t *ecu = init_can_node("ECU");
-    can_node_t *abs = init_can_node("ABS");
-    can_node_t *sns = init_can_node("SNS");
+    // 1. Frame -> Bitstream (con bit-stuffing e CRC-15)
+    can_frame_bitstream_t bs;
+    assert(can_frame_to_bitstream(&tx_frame, &bs));
+    printf("TX bitstream len: %zu bits (crc_start=%zu, ack_pos=%zu)\n",
+           bs.len, bs.crc_start, bs.ack_pos);
 
-    add_node(container, ecu);
-    add_node(container, abs);
-    add_node(container, sns);
+    // 2. Bitstream -> Frame (destuffing e verifica CRC)
+    can_frame_t rx_frame;
+    uint16_t rx_crc = 0;
+    assert(bitstream_to_frame(&bs, bs.len, &rx_frame, &rx_crc));
 
-    printf("Tick %" PRIu64 " (tutti NODE_IDLE)\n", bus.tick);
-    bus_step(&bus, container, trace_node_tick);
+    // 3. Controlli di round-trip
+    assert(rx_frame.id == tx_frame.id);
+    assert(rx_frame.ide == tx_frame.ide);
+    assert(rx_frame.rtr == tx_frame.rtr);
+    assert(rx_frame.dlc == tx_frame.dlc);
+    assert(memcmp(rx_frame.data, tx_frame.data, tx_frame.dlc) == 0);
+    assert(rx_frame.crc_valid);
+    assert(rx_frame.crc == rx_crc);
 
-    ecu->state = NODE_TX;
-    ecu->tx_bit = CAN_DOMINANT;
-    printf("\nTick %" PRIu64 " (ECU in NODE_TX trasmette DOMINANT)\n", bus.tick);
-    bus_step(&bus, container, trace_node_tick);
+    // 4. Test corruzione di un bit nel payload -> CRC deve fallire
+    can_frame_bitstream_t bad_bs = bs;
+    size_t payload_bit_idx = 16; // indicativo dentro il corpo
+    bad_bs.bits[payload_bit_idx] = (bad_bs.bits[payload_bit_idx] == CAN_DOMINANT)
+                                       ? CAN_RECESSIVE
+                                       : CAN_DOMINANT;
 
-    ecu->tx_bit = CAN_RECESSIVE;
-    abs->state = NODE_RX;
-    abs->enable_bit_override = true;
-    abs->tx_override_bit = CAN_DOMINANT;
-    printf("\nTick %" PRIu64 " (ABS in NODE_RX forza override DOMINANT)\n", bus.tick);
-    bus_step(&bus, container, trace_node_tick);
+    can_frame_t bad_rx;
+    uint16_t bad_crc = 0;
+    if (bitstream_to_frame(&bad_bs, bad_bs.len, &bad_rx, &bad_crc)) {
+        printf("Corrupted frame crc_valid: %s (calc=0x%03X, rx=0x%03X)\n",
+               bad_rx.crc_valid ? "true" : "false", bad_rx.crc, bad_crc);
+    }
 
-    abs->error_state = ERROR_BUS_OFF;
-    printf("\nTick %" PRIu64 " (ABS va in ERROR_BUS_OFF con override attivo)\n", bus.tick);
-    bus_step(&bus, container, trace_node_tick);
-
-    sns->state = NODE_ERROR_FLAG;
-    sns->tx_bit = CAN_DOMINANT;
-    printf("\nTick %" PRIu64 " (SNS in NODE_ERROR_FLAG attivo)\n", bus.tick);
-    bus_step(&bus, container, trace_node_tick);
-    delete_node_container(container);
-
-
+    printf("OK: round-trip frame/bitstream superato.\n");
     return 0;
 }
